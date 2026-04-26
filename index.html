@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terryisnice의 ⚡ 실시간 코드 쥐어짜개</title>
+    
+    <!-- 구글 폰트: 주아체 (B급 감성에 딱!) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind 환경설정 및 다크모드 -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        neoYellow: '#FFE033',
+                        neoPink: '#FF57A0',
+                        neoBlue: '#00E5FF',
+                        neoGreen: '#00FF55',
+                        neoDark: '#1a1a1a',
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('theme') || 'system';
+            if (savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        } catch (e) {}
+    </script>
+
+    <!-- MathJax (수식 렌더링용) -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            startup: {
+                pageReady: () => {
+                    return MathJax.startup.defaultPageReady().then(() => {
+                        updatePreview();
+                    });
+                }
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        /* 기본 폰트 및 배경 설정 (네오 브루탈리즘 핵심) */
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #FFE033; /* 쨍한 머스타드 옐로우 */
+            color: #000;
+        }
+        .dark body {
+            background-color: #1a1a1a;
+            color: #fff;
+        }
+
+        /* 텍스트 드래그 색상 커스텀 */
+        ::selection { background: #FF57A0; color: white; }
+
+        /* 네오 브루탈리즘 테두리 & 그림자 */
+        .neo-border {
+            border: 4px solid #000;
+        }
+        .dark .neo-border {
+            border: 4px solid #fff;
+        }
+        
+        .neo-shadow {
+            box-shadow: 8px 8px 0px #000;
+        }
+        .dark .neo-shadow {
+            box-shadow: 8px 8px 0px #FF57A0; /* 다크모드는 핫핑크 그림자 */
+        }
+
+        /* 버튼 마이크로 인터랙션 (기계식 키보드 타격감) */
+        .neo-btn {
+            border: 3px solid #000;
+            box-shadow: 5px 5px 0px #000;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Jua', sans-serif;
+        }
+        .dark .neo-btn {
+            border: 3px solid #fff;
+            box-shadow: 5px 5px 0px #00E5FF;
+            color: #000; 
+        }
+
+        .neo-btn:hover:not(:disabled) {
+            transform: translate(-2px, -2px) scale(1.03);
+            box-shadow: 7px 7px 0px #000;
+        }
+        .dark .neo-btn:hover:not(:disabled) {
+            box-shadow: 7px 7px 0px #00E5FF;
+        }
+
+        .neo-btn:active:not(:disabled), .neo-btn.pressed {
+            transform: translate(5px, 5px) scale(0.97) !important;
+            box-shadow: 0px 0px 0px transparent !important;
+        }
+        .dark .neo-btn:active:not(:disabled), .dark .neo-btn.pressed {
+            box-shadow: 0px 0px 0px transparent !important;
+        }
+
+        /* 스크롤바마저 힙하게 */
+        ::-webkit-scrollbar { width: 14px; height: 14px; border-left: 3px solid #000; }
+        ::-webkit-scrollbar-track { background: #fff; }
+        ::-webkit-scrollbar-thumb { background: #FF57A0; border: 3px solid #000; border-radius: 0; }
+        .dark ::-webkit-scrollbar { border-left: 3px solid #fff; }
+        .dark ::-webkit-scrollbar-track { background: #222; }
+        .dark ::-webkit-scrollbar-thumb { background: #00E5FF; border: 3px solid #fff; }
+        
+        textarea:focus { outline: none; background-color: #FFFDE7; }
+        .dark textarea:focus { background-color: #2a2a2a; }
+
+        @media print {
+            .no-print { display: none !important; }
+            #preview-container { width: 100% !important; border: none !important; padding: 0 !important; overflow: visible !important; box-shadow: none !important; }
+            body { background-color: white; color: black; }
+        }
+
+        /* 요소 찾기 모드 (조준경 느낌) */
+        .inspect-mode * { cursor: crosshair !important; }
+        .inspect-hover {
+            outline: 5px dashed #FF57A0 !important;
+            background-color: rgba(255, 87, 160, 0.2) !important;
+            box-shadow: 0 0 20px rgba(255, 87, 160, 0.8) !important;
+            transform: scale(1.02);
+            transition: all 0.1s;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden transition-colors duration-200 p-4 gap-4">
+
+    <!-- 상단 툴바 -->
+    <div class="bg-white dark:bg-[#222] px-6 py-4 flex justify-between items-center no-print neo-border neo-shadow z-20">
+        <div class="flex items-center space-x-3">
+            <span class="text-4xl animate-bounce">⚡</span>
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold tracking-wide leading-tight dark:text-white">Terryisnice의 코드 쥐어짜개 💦</h1>
+                <p class="text-sm text-neoPink dark:text-neoBlue font-bold bg-black text-white px-2 py-0.5 inline-block -rotate-2 mt-1 border-2 border-black dark:border-white">디자인 돋보기 장착완료</p>
+            </div>
+        </div>
+        <div class="flex space-x-3 items-center flex-wrap gap-y-3 justify-end">
+            
+            <!-- 테마 선택 -->
+            <div class="relative flex items-center neo-btn bg-white px-2 py-1 h-11 w-40">
+                <span class="mr-1 text-lg">🎨</span>
+                <select id="theme-selector" class="bg-transparent text-base font-bold focus:outline-none cursor-pointer appearance-none pr-4 w-full h-full text-black">
+                    <option value="system">🤖 알아서 해라</option>
+                    <option value="light">☀️ 눈뽕 라이트</option>
+                    <option value="dark">🌙 다크다크해</option>
+                </select>
+                <div class="pointer-events-none absolute right-3 flex items-center text-black font-bold">▼</div>
+            </div>
+
+            <!-- 버튼 액션들 -->
+            <button id="inspect-btn" class="neo-btn bg-neoPink text-white dark:bg-neoBlue dark:text-black px-4 py-2 text-base font-bold flex items-center h-11">
+                <span class="mr-1 text-xl">🔍</span>
+                <span id="inspect-text">디자인 캐내기</span>
+            </button>
+            
+            <button id="swap-btn" class="neo-btn bg-[#00FF55] text-black px-4 py-2 text-base font-bold flex items-center h-11">
+                <span class="mr-1 text-xl">🔄</span>
+                좌우 바꿔라
+            </button>
+            
+            <button id="toggle-btn" class="neo-btn bg-[#FF9900] text-black px-4 py-2 text-base font-bold flex items-center h-11 mr-4">
+                <span class="mr-1 text-xl" id="toggle-icon">🙈</span>
+                <span id="toggle-text">코드 숨기기</span>
+            </button>
+            
+            <button id="download-html-btn" class="neo-btn bg-black text-white dark:bg-white dark:text-black px-4 py-2 text-base font-bold flex items-center h-11">
+                <span class="mr-1 text-xl">💾</span>
+                HTML 쌔벼가기
+            </button>
+            
+            <button id="print-btn" class="neo-btn bg-white text-black px-4 py-2 text-base font-bold flex items-center h-11">
+                <span class="mr-1 text-xl">🖨️</span>
+                PDF 박제하기
+            </button>
+        </div>
+    </div>
+
+    <!-- 메인 작업 영역 -->
+    <div id="main-workspace" class="flex flex-1 overflow-hidden flex-row gap-4 no-print relative">
+        
+        <!-- 왼쪽: 코드 에디터 -->
+        <div id="editor-container" class="flex flex-col bg-white dark:bg-[#111] neo-border neo-shadow transition-all z-10" style="width: 50%;">
+            <div class="bg-black text-white px-4 py-3 text-lg font-bold tracking-widest flex justify-between items-center border-b-4 border-black dark:border-white">
+                <span>💻 날 것 그대로의 코드</span>
+                <span class="text-neoGreen font-bold flex items-center text-base">
+                    <span class="w-3 h-3 rounded-full bg-neoGreen border-2 border-black mr-2 animate-pulse"></span>
+                    실시간 지켜보는 중 👀
+                </span>
+            </div>
+            <textarea id="editor" class="flex-1 w-full p-6 text-[15px] text-black dark:text-white resize-none bg-transparent leading-relaxed transition-colors font-mono" spellcheck="false">
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이가현 학생 수학 학습 리포트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true },
+            chtml: { matchFontHeight: false }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: 'Pretendard', -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased p-8">
+
+    <div class="max-w-4xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
+        <div class="bg-blue-600 text-white p-8 text-center">
+            <h1 class="text-3xl font-bold mb-2">이가현 학생 수학 학습 리포트</h1>
+            <p class="text-blue-100 text-lg">복습 자료 및 맞춤 연습 문제 (삼각함수)</p>
+        </div>
+
+        <div class="p-8">
+            <section class="mb-12">
+                <h2 class="text-2xl font-bold text-blue-700 mb-6 flex items-center border-b pb-2">
+                    <span class="mr-2">🎯</span> 반드시 기억해야 할 핵심 개념 Best 3
+                </h2>
+                <div class="bg-blue-50 p-6 rounded-xl">
+                    <h3 class="text-lg font-bold text-blue-900 mb-3">1. 숫자 '1'의 변신과 완전제곱식의 절댓값 처리</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li>식에 있는 $1$은 언제든지 $\sin^2\theta + \cos^2\theta$로 바꿀 수 있다.</li>
+                        <li>따라서 $\sqrt{1 \pm 2\sin\theta\cos\theta}$는 $\sqrt{(\sin\theta \pm \cos\theta)^2}$으로 변형된다.</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </div>
+
+</body>
+</html>
+</textarea>
+        </div>
+
+        <!-- 크기 조절 손잡이 (Resizer) -->
+        <div id="resizer" class="w-6 bg-black dark:bg-white cursor-col-resize flex items-center justify-center z-20 hover:scale-x-125 transition-transform active:bg-neoPink border-4 border-black dark:border-white shadow-[4px_4px_0px_#000] dark:shadow-[4px_4px_0px_#FF57A0]">
+            <div class="flex flex-col gap-1">
+                <div class="w-2 h-2 bg-white dark:bg-black rounded-full"></div>
+                <div class="w-2 h-2 bg-white dark:bg-black rounded-full"></div>
+                <div class="w-2 h-2 bg-white dark:bg-black rounded-full"></div>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 실시간 렌더링 미리보기 -->
+        <div id="preview-container" class="flex-1 overflow-y-auto bg-white dark:bg-[#111] neo-border neo-shadow relative transition-all" style="width: 50%;">
+            <div class="bg-neoPink text-black border-b-4 border-black dark:border-white px-4 py-3 text-lg font-bold tracking-widest sticky top-0 z-10 dark:bg-neoBlue">
+                <span>✨ 마법의 결과물 짜잔!</span>
+            </div>
+            
+            <!-- 브루탈리즘 느낌의 도화지 -->
+            <div class="max-w-5xl mx-auto my-8 bg-white border-4 border-black shadow-[12px_12px_0px_#000] min-h-[297mm] relative text-gray-800 p-4 transition-all" id="preview-paper">
+                <div id="preview" class="w-full h-full font-sans">
+                    <!-- 렌더링 결과 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 브랜딩 서명 (절대 지울 수 없는 힙함) -->
+    <div class="fixed bottom-8 right-8 z-50 bg-black text-white px-5 py-2 font-bold text-xl border-4 border-white shadow-[6px_6px_0px_#00FF55] -rotate-3 hover:rotate-2 transition-transform cursor-crosshair">
+        Made with ⚡ by Terryisnice
+    </div>
+
+    <script>
+        // DOM 가져오기
+        const editor = document.getElementById('editor');
+        const preview = document.getElementById('preview');
+        const toggleBtn = document.getElementById('toggle-btn');
+        const toggleText = document.getElementById('toggle-text');
+        const toggleIcon = document.getElementById('toggle-icon');
+        const printBtn = document.getElementById('print-btn');
+        const downloadHtmlBtn = document.getElementById('download-html-btn');
+        const swapBtn = document.getElementById('swap-btn');
+        const inspectBtn = document.getElementById('inspect-btn');
+        const inspectText = document.getElementById('inspect-text');
+        const mainWorkspace = document.getElementById('main-workspace');
+        const editorContainer = document.getElementById('editor-container');
+        const previewContainer = document.getElementById('preview-container');
+        const resizer = document.getElementById('resizer');
+        const themeSelector = document.getElementById('theme-selector');
+
+        // ==== 테마 로직 ====
+        const applyTheme = (theme) => {
+            const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        };
+
+        try { themeSelector.value = localStorage.getItem('theme') || 'system'; } catch(e) {}
+
+        themeSelector.addEventListener('change', (e) => {
+            const newTheme = e.target.value;
+            try { localStorage.setItem('theme', newTheme); } catch(e) {}
+            applyTheme(newTheme);
+        });
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (themeSelector.value === 'system') applyTheme('system');
+        });
+
+        // ==== 에디터 로직 ====
+        let typingTimer;
+        const doneTypingInterval = 500;
+
+        function updatePreview() {
+            preview.innerHTML = editor.value;
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetClear([preview]);
+                MathJax.typesetPromise([preview]).catch(err => console.log('MathJax 💣 에러:', err.message));
+            }
+        }
+
+        editor.addEventListener('input', () => {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(updatePreview, doneTypingInterval);
+        });
+
+        editor.addEventListener('keydown', function(e) {
+            if (e.key == 'Tab') {
+                e.preventDefault();
+                var start = this.selectionStart;
+                var end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+            }
+        });
+
+        // 1. 코드창 토글 (UX 라이팅 적용)
+        let isEditorVisible = true;
+        let previousEditorWidth = '50%';
+        let previousPreviewWidth = '50%';
+
+        toggleBtn.addEventListener('click', () => {
+            if (isEditorVisible) {
+                previousEditorWidth = editorContainer.style.width || '50%';
+                previousPreviewWidth = previewContainer.style.width || '50%';
+                
+                editorContainer.style.display = 'none';
+                previewContainer.style.width = '100%';
+                resizer.style.display = 'none';
+                
+                toggleText.innerText = '코드 꺼내기';
+                toggleIcon.innerText = '🙉';
+                toggleBtn.classList.replace('bg-[#FF9900]', 'bg-white');
+            } else {
+                editorContainer.style.display = 'flex';
+                editorContainer.style.width = previousEditorWidth;
+                previewContainer.style.width = previousPreviewWidth;
+                resizer.style.display = 'flex';
+                
+                toggleText.innerText = '코드 숨기기';
+                toggleIcon.innerText = '🙈';
+                toggleBtn.classList.replace('bg-white', 'bg-[#FF9900]');
+            }
+            isEditorVisible = !isEditorVisible;
+        });
+
+        // 2. PDF 출력
+        printBtn.addEventListener('click', () => window.print());
+
+        // 3. HTML 쌔벼가기 (쫀득한 대기시간 연출)
+        downloadHtmlBtn.addEventListener('click', () => {
+            const originalHTML = downloadHtmlBtn.innerHTML;
+            downloadHtmlBtn.innerHTML = '<span class="mr-1 text-xl animate-spin">🌀</span> 즙 짜내는 중...';
+            
+            setTimeout(() => {
+                const htmlContent = editor.value;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'terryisnice_code.html'; 
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                downloadHtmlBtn.innerHTML = '<span class="mr-1 text-xl">🎉</span> 도둑질 성공!';
+                setTimeout(() => { downloadHtmlBtn.innerHTML = originalHTML; }, 1500);
+            }, 600);
+        });
+
+        // 4. 좌우 바꿔라
+        swapBtn.addEventListener('click', () => {
+            mainWorkspace.classList.toggle('flex-row-reverse');
+            swapBtn.classList.toggle('pressed');
+        });
+
+        // 5. 무식한 리사이저
+        let isResizing = false;
+        resizer.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none'; 
+            editorContainer.style.transition = 'none';
+            previewContainer.style.transition = 'none';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            const containerWidth = mainWorkspace.offsetWidth;
+            let newWidth = e.clientX;
+            
+            if (mainWorkspace.classList.contains('flex-row-reverse')) {
+                newWidth = containerWidth - e.clientX;
+            }
+
+            let percentage = (newWidth / containerWidth) * 100;
+            if (percentage < 15) percentage = 15;
+            if (percentage > 85) percentage = 85;
+            
+            editorContainer.style.width = percentage + '%';
+            previewContainer.style.width = `calc(${100 - percentage}% - 24px)`; // resizer width compensation
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isResizing) {
+                isResizing = false;
+                document.body.style.cursor = 'default';
+                document.body.style.userSelect = 'auto';
+                editorContainer.style.transition = '';
+                previewContainer.style.transition = '';
+            }
+        });
+
+        // 6. 디자인 캐내기 (Inspect)
+        let isInspectMode = false;
+        let lastHoveredElement = null;
+
+        inspectBtn.addEventListener('click', () => {
+            isInspectMode = !isInspectMode;
+            if (isInspectMode) {
+                inspectBtn.classList.replace('bg-neoPink', 'bg-red-500');
+                inspectBtn.classList.replace('dark:bg-neoBlue', 'dark:bg-red-500');
+                inspectText.textContent = '🎯 쏴라! (클릭)';
+                previewContainer.classList.add('inspect-mode');
+            } else {
+                exitInspectMode();
+            }
+        });
+
+        function exitInspectMode() {
+            isInspectMode = false;
+            inspectBtn.classList.replace('bg-red-500', 'bg-neoPink');
+            inspectBtn.classList.replace('dark:bg-red-500', 'dark:bg-neoBlue');
+            inspectText.textContent = '디자인 캐내기';
+            previewContainer.classList.remove('inspect-mode');
+            if (lastHoveredElement) {
+                lastHoveredElement.classList.remove('inspect-hover');
+                lastHoveredElement = null;
+            }
+        }
+
+        preview.addEventListener('mouseover', (e) => {
+            if (!isInspectMode) return;
+            e.stopPropagation();
+            if (lastHoveredElement) lastHoveredElement.classList.remove('inspect-hover');
+            lastHoveredElement = e.target;
+            lastHoveredElement.classList.add('inspect-hover');
+        });
+
+        preview.addEventListener('click', (e) => {
+            if (!isInspectMode) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            let target = e.target;
+            let searchText = target.innerText || target.textContent;
+            
+            exitInspectMode();
+            
+            if (!searchText || searchText.trim() === '') return;
+
+            let lines = searchText.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+            if (lines.length === 0) return;
+            
+            let searchStr = lines[0].substring(0, 20);
+            let editorVal = editor.value;
+            let index = editorVal.indexOf(searchStr);
+
+            if (index === -1) {
+                searchStr = lines[0].substring(0, 8);
+                index = editorVal.indexOf(searchStr);
+            }
+
+            if (index !== -1) {
+                if (!isEditorVisible) toggleBtn.click();
+                editor.focus();
+                editor.setSelectionRange(index, index + searchStr.length);
+                
+                const linesBefore = editorVal.substring(0, index).split('\n').length;
+                const lineHeight = 24; 
+                editor.scrollTop = (linesBefore - 3) * lineHeight;
+                
+                // 찾은 라인 시각적 빵빠레 효과
+                editor.style.backgroundColor = document.documentElement.classList.contains('dark') ? '#4a0072' : '#FFE033';
+                setTimeout(() => { editor.style.backgroundColor = ''; }, 800);
+            } else {
+                alert('어라? 텍스트가 안 보여! 💣 다른 곳을 찔러봐!');
+            }
+        });
+    </script>
+</body>
+</html>
